@@ -86,6 +86,16 @@ async function getCurrentActiveTab() {
   }
 }
 
+async function reselectMovedTab(movedTab, tabToActivate) {
+  if (!tabToActivate || tabToActivate.pinned) {
+    return;
+  }
+
+  await chrome.tabs.update(tabToActivate.id, {active: true});
+  console.log(movedTab.windowId + ': active moved tab');
+  await chrome.tabs.update(movedTab.id, {active: true});
+}
+
 /**
  * I like to move it!
  */
@@ -109,11 +119,11 @@ async function moveIt(tab, event) {
       // only if opener tab is not pinned
       if (movedTab.openerTabId) {
         const openerTab = await chrome.tabs.get(movedTab.openerTabId);
-        if (!openerTab.pinned) {
-          await chrome.tabs.update(movedTab.openerTabId, {active: true});
-          console.log(tab.windowId + ': active moved tab');
-          await chrome.tabs.update(movedTab.id, {active: true});
-        }
+        await reselectMovedTab(movedTab, openerTab);
+      } else if (movedTab.active) {
+        // Tabs opened from another extension's popup can have no opener.
+        const [previousTab] = await chrome.tabs.query({windowId: movedTab.windowId, index: movedTab.index - 1});
+        await reselectMovedTab(movedTab, previousTab);
       }
 
       if (currentGroup >= 0) {
