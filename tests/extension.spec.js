@@ -8,7 +8,7 @@ test.describe('Open New Tab After Current Tab', () => {
     expect(serviceWorker.url()).toContain('background.js');
   });
 
-  test('new tab opens after the current active tab', async ({context}) => {
+  test('a foreground tab without an opener moves beside the current tab and is reselected', async ({context}) => {
     let [serviceWorker] = context.serviceWorkers();
     serviceWorker ||= await context.waitForEvent('serviceworker');
 
@@ -22,25 +22,25 @@ test.describe('Open New Tab After Current Tab', () => {
     await page1.bringToFront();
     await page1.waitForTimeout(600);
 
-    // Snapshot the current state: active tab index + total tab count.
     const tabsBefore = await serviceWorker.evaluate(() => chrome.tabs.query({currentWindow: true}));
     const activeTab = tabsBefore.find(tab => tab.active);
-    const activeIndex = activeTab.index;
-    const totalBefore = tabsBefore.length;
+    const activatedTabIds = await serviceWorker.evaluateHandle(() => {
+      const tabIds = [];
+      chrome.tabs.onActivated.addListener(({tabId}) => {
+        tabIds.push(tabId);
+      });
+      return tabIds;
+    });
 
-    // Open a new tab — the extension should move it to activeIndex + 1.
-    const newPage = await context.newPage();
-    // Wait for the extension's onCreated handler to finish moving the tab.
-    await newPage.waitForTimeout(600);
+    // Match a browser extension popup opening a link without an opener tab.
+    const newTab = await serviceWorker.evaluate(() => chrome.tabs.create({url: 'about:blank'}));
+    expect(newTab.openerTabId).toBeUndefined();
+    expect(newTab.index).toBeGreaterThan(activeTab.index + 1);
 
-    const tabsAfter = await serviceWorker.evaluate(() => chrome.tabs.query({currentWindow: true}));
-
-    expect(tabsAfter.length).toBe(totalBefore + 1);
-
-    // Identify the newly created tab by elimination.
-    const beforeIds = new Set(tabsBefore.map(t => t.id));
-    const newTab = tabsAfter.find(t => !beforeIds.has(t.id));
-    expect(newTab).toBeTruthy();
-    expect(newTab.index).toBe(activeIndex + 1);
+    await expect.poll(() => serviceWorker.evaluate(async tabId => {
+      const {index} = await chrome.tabs.get(tabId);
+      return index;
+    }, newTab.id)).toBe(activeTab.index + 1);
+    await expect.poll(() => activatedTabIds.jsonValue()).toEqual([newTab.id, activeTab.id, newTab.id]);
   });
 });
