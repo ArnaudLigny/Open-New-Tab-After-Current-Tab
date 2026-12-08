@@ -86,6 +86,16 @@ async function getCurrentActiveTab() {
   }
 }
 
+async function reselectMovedTab(movedTab, tabToActivate) {
+  if (!tabToActivate || tabToActivate.pinned) {
+    return;
+  }
+
+  await chrome.tabs.update(tabToActivate.id, {active: true});
+  console.log(movedTab.windowId + ': active moved tab');
+  await chrome.tabs.update(movedTab.id, {active: true});
+}
+
 /**
  I like to move it!
  @param {chrome.tabs.Tab} tab The tab to move.
@@ -108,14 +118,14 @@ async function moveIt(tab, event) {
 
       const movedTab = await chrome.tabs.move(tab.id, {index: moveToIndex});
       // Apply the Chrome and Edge scrollable tab strip workaround only to
-      // active tabs with an unpinned opener.
-      if (movedTab.active && movedTab.openerTabId) {
-        const openerTab = await chrome.tabs.get(movedTab.openerTabId);
-        if (!openerTab.pinned) {
-          await chrome.tabs.update(movedTab.openerTabId, {active: true});
-          console.log(tab.windowId + ': active moved tab');
-          await chrome.tabs.update(movedTab.id, {active: true});
-        }
+      // active tabs, so background tabs stay inactive.
+      if (movedTab.active) {
+        // Tabs opened from another extension's popup can have no opener:
+        // fall back to the preceding tab.
+        const [tabToActivate] = movedTab.openerTabId
+          ? [await chrome.tabs.get(movedTab.openerTabId)]
+          : await chrome.tabs.query({windowId: movedTab.windowId, index: movedTab.index - 1});
+        await reselectMovedTab(movedTab, tabToActivate);
       }
 
       if (currentGroup >= 0) {
