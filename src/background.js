@@ -111,24 +111,24 @@ async function moveIt(tab, event) {
       await setWindowState(tab.windowId, {currentIndex: moveToIndex});
 
       if (tab.index === moveToIndex) {
-        console.log(tab.windowId + ': tabs.' + event + ' - tab.index: ' + tab.index + ' === moveToIndex: ' + moveToIndex + ' (nothing to do)');
-
-        return;
+        console.log(tab.windowId + ': tabs.' + event + ' - tab.index: ' + tab.index + ' === moveToIndex: ' + moveToIndex + ' (no move needed)');
+      } else {
+        const movedTab = await chrome.tabs.move(tab.id, {index: moveToIndex});
+        // Apply the Chrome and Edge scrollable tab strip workaround only to
+        // active tabs, so background tabs stay inactive.
+        if (movedTab.active) {
+          // Tabs opened from another extension's popup can have no opener:
+          // fall back to the preceding tab.
+          const [tabToActivate] = movedTab.openerTabId
+            ? [await chrome.tabs.get(movedTab.openerTabId)]
+            : await chrome.tabs.query({windowId: movedTab.windowId, index: movedTab.index - 1});
+          await reselectMovedTab(movedTab, tabToActivate);
+        }
       }
 
-      const movedTab = await chrome.tabs.move(tab.id, {index: moveToIndex});
-      // Apply the Chrome and Edge scrollable tab strip workaround only to
-      // active tabs, so background tabs stay inactive.
-      if (movedTab.active) {
-        // Tabs opened from another extension's popup can have no opener:
-        // fall back to the preceding tab.
-        const [tabToActivate] = movedTab.openerTabId
-          ? [await chrome.tabs.get(movedTab.openerTabId)]
-          : await chrome.tabs.query({windowId: movedTab.windowId, index: movedTab.index - 1});
-        await reselectMovedTab(movedTab, tabToActivate);
-      }
-
-      if (currentGroup >= 0) {
+      // Group the tab even when it was not moved: a tab created right after
+      // the last tab of the last group is already in place, but outside it.
+      if (currentGroup >= 0 && tab.groupId !== currentGroup) {
         await chrome.tabs.group({
           tabIds: tab.id,
           groupId: currentGroup,
