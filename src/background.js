@@ -107,9 +107,9 @@ async function moveIt(tab, event) {
       }
 
       const movedTab = await chrome.tabs.move(tab.id, {index: moveToIndex});
-      // Workaround for the Chrome and Edge scrollable tabstrip issue
-      // only if opener tab is not pinned
-      if (movedTab.openerTabId) {
+      // Apply the Chrome and Edge scrollable tab strip workaround only to
+      // active tabs with an unpinned opener.
+      if (movedTab.active && movedTab.openerTabId) {
         const openerTab = await chrome.tabs.get(movedTab.openerTabId);
         if (!openerTab.pinned) {
           await chrome.tabs.update(movedTab.openerTabId, {active: true});
