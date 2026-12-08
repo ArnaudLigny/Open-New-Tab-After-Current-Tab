@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Open New Tab After Current Tab — store visuals</title>
+    <link href="common.css" rel="stylesheet">
+    <style>
+    /* Layouts (one per output image) */
+    [data-layout="promo-1400x560"] .brand { top: 150px; left: 110px; }
+    [data-layout="promo-1400x560"] .browser { top: 70px; left: 600px; width: 720px; height: 560px; }
+
+    [data-layout="promo-920x680"] { --title-size: 60px; --tagline-size: 23px; }
+    [data-layout="promo-920x680"] .brand { top: 70px; left: 70px; }
+    [data-layout="promo-920x680"] .pitch { display: none; }
+    [data-layout="promo-920x680"] .browser { top: 290px; left: 70px; width: 780px; height: 480px; }
+
+    [data-layout="promo-440x280"] { --title-size: 46px; --tagline-size: 19px; }
+    [data-layout="promo-440x280"] .brand { inset: 0; display: grid; place-content: center; justify-items: center; }
+    [data-layout="promo-440x280"] .pitch,
+    [data-layout="promo-440x280"] .browser { display: none; }
+
+    [data-layout="screenshot-1"] { --page-top: 56px; }
+    [data-layout="screenshot-1"] .brand { display: none; }
+    [data-layout="screenshot-1"] .browser { top: 24px; left: 24px; width: 592px; height: 352px; border-radius: 10px; }
+    </style>
+    <meta content="Source of the Chrome Web Store / Edge Add-ons promotional images, rendered by render.js." name="description">
+  </head>
+  <body>
+    <main id="canvas" class="canvas">
+      <div class="brand">
+        <h1 class="brand-name"><span class="logo" aria-hidden="true"></span>ONTACT</h1>
+        <p class="tagline">Open New Tab After Current Tab</p>
+        <p class="pitch">New tabs, from <kbd>Ctrl</kbd>+<kbd>T</kbd> or the + button, open right next to the current one instead of at the far end.</p>
+      </div>
+
+      <div id="browser" class="browser">
+        <div id="tabstrip" class="tabstrip">
+          <div class="tab"><span class="favicon c-mail">M</span><span class="label">Mail</span></div>
+          <div class="tab active"><span class="favicon c-notes">D</span><span class="label">Notes</span><span class="close">×</span></div>
+          <div id="new-tab" class="tab new"><span class="favicon c-blank">○</span><span class="label">New Tab</span><span class="close">×</span></div>
+          <div class="tab"><span class="favicon c-news">N</span><span class="label">News</span></div>
+          <div id="plus" class="newtab-btn">+</div>
+          <div class="window-controls"><span>—</span><span>☐</span><span>✕</span></div>
+        </div>
+        <div class="toolbar">
+          <span>←</span><span>→</span><span>↻</span>
+          <div class="omnibox"><span>⌕</span><span class="caret"></span></div>
+          <span class="avatar"></span>
+        </div>
+        <div class="page">
+          <div class="search"><span>⌕</span>Search the web</div>
+          <div class="shortcuts">
+            <div class="shortcut"><span class="favicon c-mail">M</span>Mail</div>
+            <div class="shortcut"><span class="favicon c-notes">D</span>Docs</div>
+            <div class="shortcut"><span class="favicon c-news">N</span>News</div>
+            <div class="shortcut"><span class="favicon c-videos">V</span>Videos</div>
+          </div>
+        </div>
+        <svg
+          id="arrow"
+          class="arrow"
+          aria-hidden="true"
+        ></svg>
+      </div>
+    </main>
+
+    <script src="common.js"></script>
+    <script>
+    const layouts = {
+      'promo-1400x560': [1400, 560],
+      'promo-920x680': [920, 680],
+      'promo-440x280': [440, 280],
+      'screenshot-1': [640, 400],
+    };
+    const layout = new URLSearchParams(location.search).get('layout') ?? 'promo-1400x560';
+    const [width, height] = layouts[layout];
+    const canvas = document.querySelector('#canvas');
+    canvas.dataset.layout = layout;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+
+    // Curved arrow from the "+" button to the newly opened tab.
+    const browser = document.querySelector('#browser');
+    if (browser.getBoundingClientRect().width > 0) {
+      drawArrow(document.querySelector('#arrow'), browser, document.querySelector('#plus'), document.querySelector('#new-tab'));
+    }
+    </script>
+  </body>
+</html>

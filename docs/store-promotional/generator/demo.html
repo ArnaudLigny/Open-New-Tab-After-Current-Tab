@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Open New Tab After Current Tab — demo animation</title>
+    <link href="common.css" rel="stylesheet">
+    <style>
+    .canvas { width: 800px; height: 500px; }
+
+    .browser { top: 20px; left: 20px; width: 760px; height: 460px; }
+
+    .tab { flex-basis: calc(140px * var(--grow, 1)); }
+
+    .tab.growing { overflow: hidden; padding-inline: calc(12px * var(--grow)); }
+
+    .newtab-btn.pressed { background: var(--brand); color: #fff; }
+
+    .site { padding: 0 48px; }
+
+    .site-header {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      height: 64px;
+      margin: 0 -48px 28px;
+      padding: 0 48px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .site-header .favicon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      background: rgb(255 255 255 / 25%);
+    }
+
+    .line {
+      height: 12px;
+      margin-bottom: 16px;
+      border-radius: 6px;
+      background: #e8eaed;
+    }
+
+    .cursor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      width: 22px;
+      height: 30px;
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
+    }
+
+    .ripple {
+      position: absolute;
+      z-index: 9;
+      border: 3px solid var(--brand-dark);
+      border-radius: 50%;
+    }
+
+    .keys {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 20px;
+      color: #fff;
+      background: rgb(32 33 36 / 85%);
+      transform: translateX(-50%);
+    }
+
+    .keys kbd { padding: 2px 10px; }
+
+    .veil {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: var(--brand);
+    }
+    </style>
+    <meta content="Source of the README demo animation, rendered frame by frame by render.js." name="description">
+  </head>
+  <body>
+    <main id="canvas" class="canvas">
+      <div id="browser" class="browser">
+        <div id="tabstrip" class="tabstrip"></div>
+        <div class="toolbar">
+          <span>←</span><span>→</span><span>↻</span>
+          <div class="omnibox"><span>⌕</span><span id="url"></span></div>
+          <span class="avatar"></span>
+        </div>
+        <div id="page"></div>
+        <svg
+          id="arrow"
+          class="arrow"
+          aria-hidden="true"
+        ></svg>
+      </div>
+      <div id="ripple" class="ripple"></div>
+      <svg
+        id="cursor"
+        class="cursor"
+        aria-hidden="true"
+        viewBox="0 0 22 30"
+      >
+        <path
+          d="M1,1 L1,24 L7,18.5 L11,28 L15,26.3 L11,17 L19,17 Z"
+          fill="#000"
+          stroke="#fff"
+          stroke-linejoin="round"
+          stroke-width="1.6"
+        />
+      </svg>
+      <div id="keys" class="keys"><kbd>Ctrl</kbd>+<kbd>T</kbd></div>
+      <div id="veil" class="veil"></div>
+    </main>
+
+    <script src="common.js"></script>
+    <script>
+    // Timeline (seconds) of the demo: click "+" from "Notes", then Ctrl+T from "Mail".
+    const duration = 8.6;
+    const sites = {
+      mail: {label: 'Mail', letter: 'M', url: 'mail.example.com'},
+      notes: {label: 'Notes', letter: 'D', url: 'notes.example.com'},
+      news: {label: 'News', letter: 'N', url: 'news.example.com'},
+      videos: {label: 'Videos', letter: 'V', url: 'videos.example.com'},
+    };
+    const colors = {mail: '#7b61ff', notes: '#1e8e3e', news: '#e37400', videos: '#d93025'};
+
+    const clamp = value => Math.min(1, Math.max(0, value));
+    const ease = value => {
+      const x = clamp(value);
+      return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2 / 2);
+    };
+
+    const between = (t, start, end) => t >= start && t < end;
+
+    function stateAt(time) {
+      const t = time >= 8.3 ? 0 : time; // Reset under the veil.
+      const tabs = ['mail', 'notes', 'news', 'videos'].map(id => ({id}));
+      if (t >= 5.8) {
+        tabs.splice(1, 0, {id: 'new-b', isNew: true, grow: ease((t - 5.8) / 0.3)});
+      }
+
+      if (t >= 2) {
+        tabs.splice(tabs.findIndex(tab => tab.id === 'notes') + 1, 0, {id: 'new-a', isNew: true, grow: ease((t - 2) / 0.3)});
+      }
+
+      let active = 'new-b';
+      if (t < 2) {
+        active = 'notes';
+      } else if (t < 4.9) {
+        active = 'new-a';
+      } else if (t < 5.8) {
+        active = 'mail';
+      }
+
+      return {
+        tabs,
+        active,
+        highlight: between(t, 2, 4.9) ? 'new-a' : (t >= 5.8 ? 'new-b' : null),
+        arrow: between(t, 2.35, 3.8),
+        pressed: between(t, 1.85, 2.05),
+        keys: between(t, 5.4, 7.2) ? Math.min(clamp((t - 5.4) / 0.15), clamp((7.2 - t) / 0.2)) : 0,
+        clicks: [1.9, 4.9].map(at => t - at).filter(dt => dt >= 0 && dt < 0.35),
+      };
+    }
+
+    const tabstrip = document.querySelector('#tabstrip');
+    const page = document.querySelector('#page');
+
+    function renderTabs({tabs, active, highlight, pressed}) {
+      tabstrip.innerHTML = '';
+      for (const tab of tabs) {
+        const element = document.createElement('div');
+        element.className = 'tab';
+        element.id = `tab-${tab.id}`;
+        if (tab.id === active) {
+          element.classList.add('active');
+        }
+
+        if (tab.id === highlight) {
+          element.classList.add('new');
+        }
+
+        if (tab.grow !== undefined && tab.grow < 1) {
+          element.classList.add('growing');
+          element.style.setProperty('--grow', tab.grow);
+        }
+
+        const site = sites[tab.id];
+        element.innerHTML = site
+          ? `<span class="favicon c-${tab.id}">${site.letter}</span><span class="label">${site.label}</span>`
+          : '<span class="favicon c-blank">○</span><span class="label">New Tab</span>';
+        if (tab.id === active) {
+          element.innerHTML += '<span class="close">×</span>';
+        }
+
+        tabstrip.append(element);
+      }
+
+      tabstrip.insertAdjacentHTML('beforeend', `<div id="plus" class="newtab-btn${pressed ? ' pressed' : ''}">+</div>
+        <div class="window-controls"><span>—</span><span>☐</span><span>✕</span></div>`);
+    }
+
+    function renderPage(active) {
+      const site = sites[active];
+      document.querySelector('#url').textContent = site ? site.url : '';
+      if (!site) {
+        page.className = 'page';
+        page.innerHTML = `<div class="search"><span>⌕</span>Search the web</div>
+          <div class="shortcuts">${Object.entries(sites).map(([id, s]) =>
+    `<div class="shortcut"><span class="favicon c-${id}">${s.letter}</span>${s.label}</div>`).join('')}</div>`;
+        return;
+      }
+
+      page.className = 'site';
+      page.innerHTML = `<div class="site-header" style="background:${colors[active]}"><span class="favicon">${site.letter}</span>${site.label}</div>
+        ${[92, 78, 85, 60, 88, 70].map(width => `<div class="line" style="width:${width}%"></div>`).join('')}`;
+    }
+
+    function center(selector) {
+      const canvasBox = document.querySelector('#canvas').getBoundingClientRect();
+      const box = document.querySelector(selector).getBoundingClientRect();
+      return [box.left + (box.width / 2) - canvasBox.left, box.top + (box.height / 2) - canvasBox.top];
+    }
+
+    // Cursor keyframes: targets are measured on the current frame, so the cursor follows the "+" button when tabs move.
+    const rest = () => [400, 330];
+    const plus = () => center('#plus');
+    const mail = () => center('#tab-mail');
+    const path = [[0, rest], [0.8, rest], [1.8, plus], [3.8, plus], [4.8, mail], [8.3, mail], [8.31, rest]];
+
+    function cursorAt(t) {
+      for (let i = 1; i < path.length; i++) {
+        const [t1, target] = path[i];
+        const [t0, origin] = path[i - 1];
+        const to = target();
+        const from = origin();
+        if (t < t1) {
+          const k = ease((t - t0) / (t1 - t0));
+          return [from[0] + ((to[0] - from[0]) * k), from[1] + ((to[1] - from[1]) * k)];
+        }
+      }
+
+      return rest();
+    }
+
+    // Draws the frame at time `t` (seconds); called by render.js.
+    window.renderFrame = t => {
+      const state = stateAt(t);
+      renderTabs(state);
+      renderPage(state.active);
+
+      const arrow = document.querySelector('#arrow');
+      arrow.innerHTML = '';
+      if (state.arrow) {
+        drawArrow(arrow, document.querySelector('#browser'), document.querySelector('#plus'), document.querySelector('#tab-new-a'));
+      }
+
+      const [x, y] = cursorAt(t);
+      const pressedScale = state.clicks.some(dt => dt < 0.12) ? 0.85 : 1;
+      document.querySelector('#cursor').style.transform = `translate(${x - 2}px, ${y - 2}px) scale(${pressedScale})`;
+
+      const ripple = document.querySelector('#ripple');
+      ripple.style.display = state.clicks.length > 0 ? 'block' : 'none';
+      if (state.clicks.length > 0) {
+        const radius = 6 + (state.clicks[0] * 70);
+        Object.assign(ripple.style, {
+          left: `${x - radius}px`, top: `${y - radius}px`, width: `${radius * 2}px`, height: `${radius * 2}px`, opacity: 1 - (state.clicks[0] / 0.35),
+        });
+      }
+
+      document.querySelector('#keys').style.opacity = state.keys;
+      document.querySelector('#veil').style.opacity = t < 8 ? 0 : (t < 8.3 ? (t - 8) / 0.3 : 1 - ((t - 8.3) / 0.3));
+    };
+
+    window.demoDuration = duration;
+    window.renderFrame(new URLSearchParams(location.search).has('t') ? Number(new URLSearchParams(location.search).get('t')) : 3);
+    </script>
+  </body>
+</html>
