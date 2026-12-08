@@ -31,8 +31,8 @@ cecil.yml               # Cecil static site config for GitHub Pages
 - **Language**: JavaScript (ESM, `"type": "module"` in package.json)
 - **Browser extension API**: Chrome Extensions (MV3) — `chrome.tabs`, `chrome.windows`, `chrome.storage`, `chrome.runtime`
 - **Build tool**: [Gulp 5](https://gulpjs.com) — copies `src/` → `build/`, then zips to `dist/`
-- **Linter**: [XO v2](https://github.com/xojs/xo) with flat config (`xo.config.js`)
-- **Node.js version**: 20 (used in CI)
+- **Linter**: [XO v5](https://github.com/xojs/xo) with flat config (`xo.config.js`)
+- **Node.js version**: 24 (used in CI), >= 22 required (`engines`)
 - **No test framework** — `npm test` runs the linter only
 
 ## Common Commands
@@ -93,7 +93,7 @@ The manifest requests only `"storage"`. Basic tab manipulation (reading index, m
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `test.yml` | push/PR to `master` (excluding `docs/`) | `npm ci` + `npm run test` (XO lint) on Node 20 |
+| `test.yml` | push/PR to `master` (excluding `docs/`) | `npm ci` + `npm run test` (XO lint) on Node 24 |
 | `release.yml` | GitHub Release published | Build extension, upload ZIP to GitHub Release assets, publish to Chrome Web Store |
 | `website.yml` | push to `master` touching docs/md/config | Build GitHub Pages site with [Cecil](https://cecil.app) |
 
