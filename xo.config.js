@@ -47,7 +47,7 @@ const xoConfig = [
   {
     // Local source of the store promotional images, rendered to PNG (not published as a page).
     // The arrow <svg> gets its geometry at runtime.
-    files: ['docs/store-promotional/generator/promo.html'],
+    files: ['docs/store-promotional/generator/*.html'],
     rules: {
       '@html-eslint/require-open-graph-protocol': 'off',
       '@html-eslint/svg-require-viewbox': 'off',

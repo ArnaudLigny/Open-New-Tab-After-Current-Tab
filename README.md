@@ -54,7 +54,7 @@ Actions:
 npm run promo
 ```
 
-Renders the promotional images and the screenshot of `docs/store-promotional/` from the HTML mockup [`docs/store-promotional/generator/promo.html`](docs/store-promotional/generator/promo.html) (with Playwright Chromium).
+Renders, with Playwright Chromium, the promotional images and the screenshot of `docs/store-promotional/` from the HTML mockup [`promo.html`](docs/store-promotional/generator/promo.html), and the demo GIF of this README from [`demo.html`](docs/store-promotional/generator/demo.html) (the GIF encoding requires [FFmpeg](https://ffmpeg.org) in the `PATH`).
 
 ### Deploy to stores
 
