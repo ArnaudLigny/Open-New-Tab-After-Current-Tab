@@ -5,7 +5,7 @@ import globals from 'globals';
 */
 const xoConfig = [
   {
-    files: ['xo.config.js', 'gulpfile.js', 'playwright.config.js', 'tests/**'],
+    files: ['xo.config.js', 'gulpfile.js', 'playwright.config.js', 'tests/**', 'docs/store-promotional/generator/**'],
     rules: {
       'import-x/no-extraneous-dependencies': ['error', {devDependencies: true}],
       'n/no-extraneous-import': 'off',
@@ -42,6 +42,15 @@ const xoConfig = [
       '@html-eslint/require-open-graph-protocol': 'off',
       '@html-eslint/require-title': 'off',
       '@html-eslint/require-content': 'off',
+    },
+  },
+  {
+    // Local source of the store promotional images, rendered to PNG (not published as a page).
+    // The arrow <svg> gets its geometry at runtime.
+    files: ['docs/store-promotional/generator/promo.html'],
+    rules: {
+      '@html-eslint/require-open-graph-protocol': 'off',
+      '@html-eslint/svg-require-viewbox': 'off',
     },
   },
   {

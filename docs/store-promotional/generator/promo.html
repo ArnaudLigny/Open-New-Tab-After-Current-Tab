@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Open New Tab After Current Tab — store visuals</title>
+    <style>
+    :root {
+      --brand: #ff8577;
+      --brand-dark: #e8604f;
+      --ink: #595959;
+      --frame: #dee3eb;
+      --toolbar: #fff;
+      --text: #1f1f1f;
+      --muted: #5f6368;
+      --font: "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: var(--font);
+    }
+
+    .canvas {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 85% 15%, rgb(255 255 255 / 18%), transparent 45%),
+        var(--brand);
+    }
+
+    /* Brand block */
+    .brand {
+      position: absolute;
+      color: #fff;
+    }
+
+    .brand-name {
+      display: flex;
+      gap: .32em;
+      align-items: center;
+      margin: 0;
+      font-size: var(--title-size, 64px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: .02em;
+    }
+
+    .logo {
+      width: 1.86em;
+      height: 1.86em;
+      background: var(--ink);
+      mask: url("../../new_tab_clean.png") center / contain no-repeat;
+    }
+
+    .tagline {
+      margin: .9em 0 0;
+      font-size: var(--tagline-size, 24px);
+      font-weight: 400;
+      opacity: .95;
+    }
+
+    .pitch {
+      margin: 1em 0 0;
+      max-width: 19em;
+      font-size: var(--pitch-size, 17px);
+      line-height: 1.45;
+      color: rgb(255 255 255 / 88%);
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 0 .4em;
+      border: 1px solid rgb(255 255 255 / 60%);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: .9em;
+      background: rgb(255 255 255 / 15%);
+    }
+
+    /* Browser mock */
+    .browser {
+      position: absolute;
+      overflow: hidden;
+      border-radius: 12px;
+      background: var(--toolbar);
+      box-shadow: 0 24px 60px rgb(120 30 20 / 35%), 0 2px 8px rgb(0 0 0 / 15%);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .tabstrip {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      height: 44px;
+      padding: 0 8px;
+      background: var(--frame);
+    }
+
+    .tab {
+      position: relative;
+      display: flex;
+      flex: 0 1 150px;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+      height: 34px;
+      margin-bottom: 0;
+      padding: 0 12px;
+      border-radius: 10px 10px 0 0;
+      white-space: nowrap;
+      color: #3c4043;
+    }
+
+    .tab + .tab::before {
+      position: absolute;
+      left: 0;
+      width: 1px;
+      height: 18px;
+      content: "";
+      background: #9aa0a6;
+    }
+
+    .tab.active,
+    .tab.new {
+      background: var(--toolbar);
+      color: var(--text);
+    }
+
+    .tab.active + .tab::before,
+    .tab.active::before,
+    .tab.new::before,
+    .tab.new + .tab::before { display: none; }
+
+    .tab.active {
+      background: #f3f5f8;
+    }
+
+    .tab.new {
+      box-shadow: inset 0 0 0 2px var(--brand);
+    }
+
+    .tab .label {
+      overflow: hidden;
+      flex: 1;
+      text-overflow: ellipsis;
+    }
+
+    .tab .close {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .favicon {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .newtab-btn {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin: 0 0 3px 6px;
+      border-radius: 50%;
+      font-size: 22px;
+      line-height: 1;
+      color: #3c4043;
+      background: rgb(255 133 119 / 28%);
+      box-shadow: 0 0 0 2px var(--brand);
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 22px;
+      align-self: center;
+      margin-left: auto;
+      padding: 0 8px 0 24px;
+      color: #3c4043;
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      height: 46px;
+      padding: 0 14px;
+      color: var(--muted);
+      font-size: 18px;
+      border-bottom: 1px solid #e3e6ea;
+    }
+
+    .omnibox {
+      display: flex;
+      flex: 1;
+      gap: 10px;
+      align-items: center;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 17px;
+      font-size: 14px;
+      color: var(--muted);
+      background: #eef1f5;
+    }
+
+    .caret {
+      width: 1.5px;
+      height: 16px;
+      background: #1a73e8;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8ab4f8, #1a73e8);
+    }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+      padding-top: var(--page-top, 70px);
+    }
+
+    .search {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      width: min(560px, 80%);
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 24px;
+      color: var(--muted);
+      font-size: 15px;
+      box-shadow: 0 1px 6px rgb(32 33 36 / 22%);
+    }
+
+    .c-mail { background: #7b61ff; }
+    .c-notes { background: #1e8e3e; }
+    .c-news { background: #e37400; }
+    .c-videos { background: #d93025; }
+    .c-blank { background: #9aa0a6; }
+
+    .shortcuts {
+      display: flex;
+      gap: 26px;
+    }
+
+    .shortcut {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      font-size: 12px;
+      color: #3c4043;
+    }
+
+    .shortcut .favicon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 18px;
+    }
+
+    .arrow {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .hint {
+      position: absolute;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      background: var(--brand-dark);
+    }
+
+    /* Layouts (one per output image) */
+    [data-layout="promo-1400x560"] .brand { top: 150px; left: 110px; }
+    [data-layout="promo-1400x560"] .browser { top: 70px; left: 600px; width: 720px; height: 560px; }
+
+    [data-layout="promo-920x680"] { --title-size: 60px; --tagline-size: 23px; }
+    [data-layout="promo-920x680"] .brand { top: 70px; left: 70px; }
+    [data-layout="promo-920x680"] .pitch { display: none; }
+    [data-layout="promo-920x680"] .browser { top: 290px; left: 70px; width: 780px; height: 480px; }
+
+    [data-layout="promo-440x280"] { --title-size: 46px; --tagline-size: 19px; }
+    [data-layout="promo-440x280"] .brand { inset: 0; display: grid; place-content: center; justify-items: center; }
+    [data-layout="promo-440x280"] .pitch,
+    [data-layout="promo-440x280"] .browser { display: none; }
+
+    [data-layout="screenshot-1"] { --page-top: 56px; }
+    [data-layout="screenshot-1"] .brand { display: none; }
+    [data-layout="screenshot-1"] .browser { top: 24px; left: 24px; width: 592px; height: 352px; border-radius: 10px; }
+    </style>
+    <meta content="Source of the Chrome Web Store / Edge Add-ons promotional images, rendered by render.js." name="description">
+  </head>
+  <body>
+    <main id="canvas" class="canvas">
+      <div class="brand">
+        <h1 class="brand-name"><span class="logo" aria-hidden="true"></span>ONTACT</h1>
+        <p class="tagline">Open New Tab After Current Tab</p>
+        <p class="pitch">New tabs, from <kbd>Ctrl</kbd>+<kbd>T</kbd> or the + button, open right next to the current one instead of at the far end.</p>
+      </div>
+
+      <div id="browser" class="browser">
+        <div id="tabstrip" class="tabstrip">
+          <div class="tab"><span class="favicon c-mail">M</span><span class="label">Mail</span></div>
+          <div class="tab active"><span class="favicon c-notes">D</span><span class="label">Notes</span><span class="close">×</span></div>
+          <div id="new-tab" class="tab new"><span class="favicon c-blank">○</span><span class="label">New Tab</span><span class="close">×</span></div>
+          <div class="tab"><span class="favicon c-news">N</span><span class="label">News</span></div>
+          <div id="plus" class="newtab-btn">+</div>
+          <div class="window-controls"><span>—</span><span>☐</span><span>✕</span></div>
+        </div>
+        <div class="toolbar">
+          <span>←</span><span>→</span><span>↻</span>
+          <div class="omnibox"><span>⌕</span><span class="caret"></span></div>
+          <span class="avatar"></span>
+        </div>
+        <div class="page">
+          <div class="search"><span>⌕</span>Search the web</div>
+          <div class="shortcuts">
+            <div class="shortcut"><span class="favicon c-mail">M</span>Mail</div>
+            <div class="shortcut"><span class="favicon c-notes">D</span>Docs</div>
+            <div class="shortcut"><span class="favicon c-news">N</span>News</div>
+            <div class="shortcut"><span class="favicon c-videos">V</span>Videos</div>
+          </div>
+        </div>
+        <svg
+          id="arrow"
+          class="arrow"
+          aria-hidden="true"
+        ></svg>
+      </div>
+    </main>
+
+    <script>
+    const layouts = {
+      'promo-1400x560': [1400, 560],
+      'promo-920x680': [920, 680],
+      'promo-440x280': [440, 280],
+      'screenshot-1': [640, 400],
+    };
+    const layout = new URLSearchParams(location.search).get('layout') ?? 'promo-1400x560';
+    const [width, height] = layouts[layout];
+    const canvas = document.querySelector('#canvas');
+    canvas.dataset.layout = layout;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+
+    // Curved arrow from the "+" button to the newly opened tab, drawn below the tab strip.
+    const browser = document.querySelector('#browser');
+    const origin = browser.getBoundingClientRect();
+    const from = document.querySelector('#plus').getBoundingClientRect();
+    const to = document.querySelector('#new-tab').getBoundingClientRect();
+    if (origin.width > 0) {
+      const x1 = from.left + (from.width / 2) - origin.left;
+      const y1 = from.bottom - origin.top + 4;
+      const x2 = to.left + (to.width / 2) - origin.left;
+      const y2 = to.bottom - origin.top + 6;
+      const dip = 46;
+      document.querySelector('#arrow').innerHTML = `
+        <defs>
+          <marker id="head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#e8604f"/>
+          </marker>
+        </defs>
+        <path d="M${x1},${y1} C${x1},${y1 + dip} ${x2},${y2 + dip} ${x2},${y2 + 4}"
+          fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+        <path d="M${x1},${y1} C${x1},${y1 + dip} ${x2},${y2 + dip} ${x2},${y2 + 4}"
+          fill="none" stroke="#e8604f" stroke-width="5" stroke-linecap="round" marker-end="url(#head)"/>`;
+    }
+    </script>
+  </body>
+</html>

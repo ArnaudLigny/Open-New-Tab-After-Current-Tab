@@ -8,6 +8,7 @@
     "test": "xo",
     "test:e2e": "playwright test",
     "build": "gulp dist",
+    "promo": "node docs/store-promotional/generator/render.js",
     "release:cws": "cd build && chrome-webstore-upload",
     "release": "npm run build && npm run release:cws"
   },

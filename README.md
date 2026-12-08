@@ -48,6 +48,14 @@ Actions:
 1. process files (with [Gulp](https://gulpjs.com)) and store result in `build/`
 2. create a ZIP archive from `build/` in `dist/`
 
+### Generate store visuals
+
+```bash
+npm run promo
+```
+
+Renders the promotional images and the screenshot of `docs/store-promotional/` from the HTML mockup [`docs/store-promotional/generator/promo.html`](docs/store-promotional/generator/promo.html) (with Playwright Chromium).
+
 ### Deploy to stores
 
 <a href="https://github.com/ArnaudLigny/Open-New-Tab-After-Current-Tab/actions/workflows/release.yml"><img src="https://github.com/ArnaudLigny/Open-New-Tab-After-Current-Tab/actions/workflows/release.yml/badge.svg" alt="Release workflow" /></a>
