@@ -67,6 +67,8 @@ npm run release
 
 `npm run release` requires the `EXTENSION_ID`, `PUBLISHER_ID`, `CLIENT_ID`, `CLIENT_SECRET` and `REFRESH_TOKEN` environment variables (see [chrome-webstore-upload-cli](https://github.com/fregante/chrome-webstore-upload-cli)).
 
+The text of the store listings (description and search terms, in English and French) is kept in [`docs/store-promotional/description.md`](docs/store-promotional/description.md).
+
 ## License
 
 _Open New Tab After Current Tab_ is a free software distributed under the terms of the [MIT license](https://opensource.org/licenses/MIT).
