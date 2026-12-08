@@ -8,12 +8,12 @@
     "test": "xo",
     "test:e2e": "playwright test",
     "build": "gulp dist",
-    "release:cws": "cd build && chrome-webstore-upload upload --auto-publish",
+    "release:cws": "cd build && chrome-webstore-upload",
     "release": "npm run build && npm run release:cws"
   },
   "devDependencies": {
     "@playwright/test": "^1.65",
-    "chrome-webstore-upload-cli": "^3.5",
+    "chrome-webstore-upload-cli": "^4.0",
     "del": "^9.0.1",
     "globals": "^17.15",
     "gulp": "^5.0",
