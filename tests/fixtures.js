@@ -21,7 +21,7 @@ export const test = base.extend({
   extensionId: async ({context}, use) => {
     let [serviceWorker] = context.serviceWorkers();
     serviceWorker ||= await context.waitForEvent('serviceworker');
-    const extensionId = serviceWorker.url().split('/')[2];
+    const extensionId = serviceWorker.url().split('/', 3)[2];
     await use(extensionId);
   },
 });

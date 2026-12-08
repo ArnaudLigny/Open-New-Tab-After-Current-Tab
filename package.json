@@ -1,7 +1,9 @@
 {
   "private": true,
-  "main": "gulpfile.js",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "xo",
     "test:e2e": "playwright test",
@@ -16,6 +18,6 @@
     "globals": "^17.15",
     "gulp": "^5.0",
     "gulp-zip": "^6.1",
-    "xo": "^2.0"
+    "xo": "^5.0"
   }
 }

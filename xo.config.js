@@ -1,6 +1,8 @@
 import globals from 'globals';
 
-/** @type {import('xo').FlatXoConfig} */
+/**
+@type {import('xo').FlatXoConfig}
+*/
 const xoConfig = [
   {
     files: ['xo.config.js', 'gulpfile.js', 'playwright.config.js', 'tests/**'],
@@ -30,6 +32,19 @@ const xoConfig = [
       'unicorn/prefer-module': 'off',
       'unicorn/prefer-top-level-await': 'off',
     },
+  },
+  {
+    // The options page is an extension page filled at runtime with i18n strings:
+    // SEO / social meta tags and static text content do not apply.
+    files: ['src/options.html'],
+    rules: {
+      '@html-eslint/require-meta-description': 'off',
+      '@html-eslint/require-open-graph-protocol': 'off',
+      '@html-eslint/require-title': 'off',
+      '@html-eslint/require-content': 'off',
+    },
+  },
+  {
     ignores: [
       'build/**',
     ],
