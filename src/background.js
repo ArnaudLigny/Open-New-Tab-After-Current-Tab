@@ -1,14 +1,16 @@
 /**
- * Copyright (c) Arnaud Ligny <arnaud@ligny.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
+ Copyright (c) Arnaud Ligny <arnaud@ligny.org>
+
+ For the full copyright and license information, please view the LICENSE
+ file that was distributed with this source code.
  */
 
 /**
- * Get state for a specific window using per-window storage keys.
- * Each window key is independent so concurrent updates to different windows
- * are atomic and never clobber each other.
+ Get state for a specific window using per-window storage keys.
+ Each window key is independent so concurrent updates to different windows
+ are atomic and never clobber each other.
+ @param {number} windowId Identifier of the browser window.
+ @returns {Promise<{currentIndex: number|null, currentGroup: number}>} Stored tab index and group ID for this window.
  */
 async function getWindowState(windowId) {
   const data = await chrome.storage.session.get([
@@ -22,17 +24,15 @@ async function getWindowState(windowId) {
 }
 
 /**
- * Set state for a specific window atomically via per-window storage keys.
+ Set state for a specific window atomically via per-window storage keys.
+ @param {number} windowId Identifier of the browser window.
+ @param {{currentIndex?: number, currentGroup?: number}} updates The state values to store.
  */
 async function setWindowState(windowId, updates) {
-  const storageUpdates = {};
-  if ('currentIndex' in updates) {
-    storageUpdates[`currentIndex_${windowId}`] = updates.currentIndex;
-  }
-
-  if ('currentGroup' in updates) {
-    storageUpdates[`currentGroup_${windowId}`] = updates.currentGroup;
-  }
+  const storageUpdates = {
+    ...('currentIndex' in updates && {[`currentIndex_${windowId}`]: updates.currentIndex}),
+    ...('currentGroup' in updates && {[`currentGroup_${windowId}`]: updates.currentGroup}),
+  };
 
   return chrome.storage.session.set(storageUpdates);
 }
@@ -55,7 +55,7 @@ const eventOnMoved = async (tabId, moveInfo) => {
 };
 
 /**
- * Get the position of the current active tab
+ Get the position of the current active tab
  */
 async function getCurrentActiveTab() {
   try {
@@ -75,7 +75,7 @@ async function getCurrentActiveTab() {
     await setWindowState(windowId, {currentIndex: index, currentGroup: groupId});
     // Fallback
     const {currentIndex} = await getWindowState(windowId);
-    if (!Number.isInteger(currentIndex)) {
+    if (!Number.isSafeInteger(currentIndex)) {
       // Last position (default behavior)
       const allTabs = await chrome.tabs.query({windowId});
       console.log(windowId + ': fallback - set currentIndex = tabs.length: ' + allTabs.length);
@@ -87,14 +87,16 @@ async function getCurrentActiveTab() {
 }
 
 /**
- * I like to move it!
+ I like to move it!
+ @param {chrome.tabs.Tab} tab The tab to move.
+ @param {string} event The name of the triggering event (for logging).
  */
 async function moveIt(tab, event) {
   try {
     const {currentIndex, currentGroup} = await getWindowState(tab.windowId);
     console.log(tab.windowId + ': tabs.' + event + ' - get tab.index: ' + tab.index);
     console.log(tab.windowId + ': tabs.' + event + ' - get currentIndex: ' + currentIndex);
-    if (Number.isInteger(currentIndex)) {
+    if (Number.isSafeInteger(currentIndex)) {
       const moveToIndex = currentIndex + 1;
       await setWindowState(tab.windowId, {currentIndex: moveToIndex});
 
@@ -131,7 +133,7 @@ async function moveIt(tab, event) {
 }
 
 /**
- * Move the new tab after the current one.
+ Move the new tab after the current one.
  */
 chrome.tabs.onCreated.addListener(async tab => {
   try {
@@ -144,13 +146,15 @@ chrome.tabs.onCreated.addListener(async tab => {
 });
 
 /**
- * Remember the current tab index.
+ Remember the current tab index.
  */
 chrome.runtime.onInstalled.addListener(async details => {
-  if (details.reason === 'install' || details.reason === 'update') {
-    console.log('runtime.onInstalled');
-    await getCurrentActiveTab();
+  if (!(details.reason === 'install' || details.reason === 'update')) {
+    return;
   }
+
+  console.log('runtime.onInstalled');
+  await getCurrentActiveTab();
 });
 chrome.runtime.onStartup.addListener(async () => {
   console.log('runtime.onStartup');

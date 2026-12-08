@@ -8,7 +8,7 @@ The extension is published on the [Chrome Web Store](https://chrome.google.com/w
 
 ## Repository Structure
 
-```
+```text
 src/                    # Extension source (what gets shipped)
   background.js         # Service worker — the only JS logic
   manifest.json         # MV3 manifest (minimum_chrome_version: 102)
