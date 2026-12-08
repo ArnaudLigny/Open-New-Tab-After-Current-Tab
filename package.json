@@ -12,7 +12,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65",
     "chrome-webstore-upload-cli": "^3.5",
-    "del": "^8.0",
+    "del": "^9.0.1",
     "globals": "^17.15",
     "gulp": "^5.0",
     "gulp-zip": "^6.1",
