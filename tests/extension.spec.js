@@ -76,4 +76,39 @@ test.describe('Open New Tab After Current Tab', () => {
     expect(tabs.find(tab => tab.id === backgroundTab.id)?.index).toBe(targetIndex);
     expect(tabs.find(tab => tab.active)?.id).toBe(opener.id);
   });
+
+  test('a new tab opened from the last tab of the last group joins the group', async ({context}) => {
+    let [serviceWorker] = context.serviceWorkers();
+    serviceWorker ||= await context.waitForEvent('serviceworker');
+
+    const [firstPage] = context.pages();
+    const groupedPage = await context.newPage();
+    await groupedPage.waitForTimeout(600);
+
+    // Group the last tab of the window: nothing (tab or group) follows it.
+    const [lastTab] = await serviceWorker.evaluate(() => chrome.tabs.query({currentWindow: true, active: true}));
+    const groupId = await serviceWorker.evaluate(tabId => chrome.tabs.group({tabIds: tabId}), lastTab.id);
+
+    // Reactivate the grouped tab so the extension records its group.
+    await firstPage.bringToFront();
+    await firstPage.waitForTimeout(600);
+    await groupedPage.bringToFront();
+    await expect.poll(() => serviceWorker.evaluate(async windowId => {
+      const state = await chrome.storage.session.get([`currentIndex_${windowId}`, `currentGroup_${windowId}`]);
+      return [state[`currentIndex_${windowId}`], state[`currentGroup_${windowId}`]];
+    }, lastTab.windowId)).toEqual([lastTab.index, groupId]);
+
+    // Like Ctrl+T: the new tab is created at the end of the strip, outside the group,
+    // which is already right after the current tab.
+    const newTab = await serviceWorker.evaluate(() => chrome.tabs.create({url: 'about:blank'}));
+    expect(newTab.index).toBe(lastTab.index + 1);
+    expect(newTab.groupId).toBe(-1);
+
+    await expect.poll(() => serviceWorker.evaluate(async tabId => {
+      const tab = await chrome.tabs.get(tabId);
+      return tab.groupId;
+    }, newTab.id)).toBe(groupId);
+    const tab = await serviceWorker.evaluate(tabId => chrome.tabs.get(tabId), newTab.id);
+    expect(tab.index).toBe(lastTab.index + 1);
+  });
 });
